@@ -1,0 +1,25 @@
+name: Kali Linux C11 Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  kali-audit:
+    runs-on: ubuntu-latest
+    container:
+      image: kalilinux/kali-rolling
+    steps:
+      - name: Install toolchain
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends gcc make zip libc6-dev git
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Build, test, and package
+        run: |
+          make clean
+          make all
+          make test
+          make zip

@@ -1,0 +1,6 @@
+algorithm,avg_waiting_time,avg_turnaround_time,throughput
+First Come First Serve (FCFS),8.80,12.80,0.2439
+Shortest Job First (SJF - Non-Preemptive),6.00,10.00,0.2439
+Round Robin (RR),10.50,14.50,0.2439
+Priority Scheduling (Non-Preemptive),7.90,11.90,0.2439
+Priority Scheduling with Aging,7.60,11.60,0.2439

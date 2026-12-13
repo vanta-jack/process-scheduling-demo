@@ -1,0 +1,51 @@
+algorithm,pid,arrival_time,burst_time,priority,completion_time,turnaround_time,waiting_time
+First Come First Serve (FCFS),P1,0,4,,4,4,0
+First Come First Serve (FCFS),P2,5,3,,8,3,0
+First Come First Serve (FCFS),P3,5,6,,14,9,3
+First Come First Serve (FCFS),P4,7,2,,16,9,7
+First Come First Serve (FCFS),P5,9,5,,21,12,7
+First Come First Serve (FCFS),P6,11,4,,25,14,10
+First Come First Serve (FCFS),P7,13,7,,32,19,12
+First Come First Serve (FCFS),P8,16,2,,34,18,16
+First Come First Serve (FCFS),P9,18,3,,37,19,16
+First Come First Serve (FCFS),P10,20,4,,41,21,17
+Shortest Job First (SJF - Non-Preemptive),P1,0,4,,4,4,0
+Shortest Job First (SJF - Non-Preemptive),P2,5,3,,8,3,0
+Shortest Job First (SJF - Non-Preemptive),P3,5,6,,34,29,23
+Shortest Job First (SJF - Non-Preemptive),P4,7,2,,10,3,1
+Shortest Job First (SJF - Non-Preemptive),P5,9,5,,15,6,1
+Shortest Job First (SJF - Non-Preemptive),P6,11,4,,19,8,4
+Shortest Job First (SJF - Non-Preemptive),P7,13,7,,41,28,21
+Shortest Job First (SJF - Non-Preemptive),P8,16,2,,21,5,3
+Shortest Job First (SJF - Non-Preemptive),P9,18,3,,24,6,3
+Shortest Job First (SJF - Non-Preemptive),P10,20,4,,28,8,4
+Round Robin (RR),P1,0,4,,4,4,0
+Round Robin (RR),P2,5,3,,8,3,0
+Round Robin (RR),P3,5,6,,22,17,11
+Round Robin (RR),P4,7,2,,13,6,4
+Round Robin (RR),P5,9,5,,29,20,15
+Round Robin (RR),P6,11,4,,33,22,18
+Round Robin (RR),P7,13,7,,41,28,21
+Round Robin (RR),P8,16,2,,27,11,9
+Round Robin (RR),P9,18,3,,32,14,11
+Round Robin (RR),P10,20,4,,40,20,16
+Priority Scheduling (Non-Preemptive) (lower number = higher priority),P1,0,4,3,4,4,0
+Priority Scheduling (Non-Preemptive) (lower number = higher priority),P2,5,3,5,41,36,33
+Priority Scheduling (Non-Preemptive) (lower number = higher priority),P3,5,6,2,11,6,0
+Priority Scheduling (Non-Preemptive) (lower number = higher priority),P4,7,2,1,13,6,4
+Priority Scheduling (Non-Preemptive) (lower number = higher priority),P5,9,5,3,27,18,13
+Priority Scheduling (Non-Preemptive) (lower number = higher priority),P6,11,4,2,17,6,2
+Priority Scheduling (Non-Preemptive) (lower number = higher priority),P7,13,7,4,38,25,18
+Priority Scheduling (Non-Preemptive) (lower number = higher priority),P8,16,2,1,19,3,1
+Priority Scheduling (Non-Preemptive) (lower number = higher priority),P9,18,3,2,22,4,1
+Priority Scheduling (Non-Preemptive) (lower number = higher priority),P10,20,4,3,31,11,7
+"Priority Scheduling with Aging (Aging Threshold = 5, lower = higher)",P1,0,4,3,4,4,0
+"Priority Scheduling with Aging (Aging Threshold = 5, lower = higher)",P2,5,3,5,30,25,22
+"Priority Scheduling with Aging (Aging Threshold = 5, lower = higher)",P3,5,6,2,11,6,0
+"Priority Scheduling with Aging (Aging Threshold = 5, lower = higher)",P4,7,2,1,13,6,4
+"Priority Scheduling with Aging (Aging Threshold = 5, lower = higher)",P5,9,5,3,24,15,10
+"Priority Scheduling with Aging (Aging Threshold = 5, lower = higher)",P6,11,4,2,17,6,2
+"Priority Scheduling with Aging (Aging Threshold = 5, lower = higher)",P7,13,7,4,41,28,21
+"Priority Scheduling with Aging (Aging Threshold = 5, lower = higher)",P8,16,2,1,19,3,1
+"Priority Scheduling with Aging (Aging Threshold = 5, lower = higher)",P9,18,3,2,27,9,6
+"Priority Scheduling with Aging (Aging Threshold = 5, lower = higher)",P10,20,4,3,34,14,10

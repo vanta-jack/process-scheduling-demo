@@ -19,8 +19,8 @@ INCLUDE_PATHS=(
     "scripts"
 )
 
-if [[ -f "docs/report.md" ]]; then
-    INCLUDE_PATHS+=("docs/report.md")
+if [[ -d "docs" ]]; then
+    INCLUDE_PATHS+=("docs")
 fi
 
 zip -rq "${OUT_ZIP}" "${INCLUDE_PATHS[@]}"
