@@ -133,17 +133,19 @@ gantt
     axisFormat %s
     todayMarker off
     section CPU
-    P1 :0, 4
-    IDLE :4, 5
-    P2 :5, 8
-    P3 :8, 14
-    P4 :14, 16
-    P5 :16, 21
-    P6 :21, 25
-    P7 :25, 32
-    P8 :32, 34
-    P9 :34, 37
-    P10 :37, 41
+    P1 :s0, 0, 4s
+    section Idle
+    IDLE :crit, s1, after s0, 1s
+    section CPU
+    P2 :s2, after s1, 3s
+    P3 :s3, after s2, 6s
+    P4 :s4, after s3, 2s
+    P5 :s5, after s4, 5s
+    P6 :s6, after s5, 4s
+    P7 :s7, after s6, 7s
+    P8 :s8, after s7, 2s
+    P9 :s9, after s8, 3s
+    P10 :s10, after s9, 4s
 ```
 
 #### 5.2 Shortest Job First (SJF — Non-Preemptive)
@@ -157,17 +159,19 @@ gantt
     axisFormat %s
     todayMarker off
     section CPU
-    P1 :0, 4
-    IDLE :4, 5
-    P2 :5, 8
-    P4 :8, 10
-    P5 :10, 15
-    P6 :15, 19
-    P8 :19, 21
-    P9 :21, 24
-    P10 :24, 28
-    P3 :28, 34
-    P7 :34, 41
+    P1 :s0, 0, 4s
+    section Idle
+    IDLE :crit, s1, after s0, 1s
+    section CPU
+    P2 :s2, after s1, 3s
+    P4 :s3, after s2, 2s
+    P5 :s4, after s3, 5s
+    P6 :s5, after s4, 4s
+    P8 :s6, after s5, 2s
+    P9 :s7, after s6, 3s
+    P10 :s8, after s7, 4s
+    P3 :s9, after s8, 6s
+    P7 :s10, after s9, 7s
 ```
 
 #### 5.3 Round Robin (RR, q = 3)
@@ -176,28 +180,30 @@ gantt
 displayMode: compact
 ---
 gantt
-    title Round Robin (RR, q = 3)
+    title Round Robin (RR)
     dateFormat X
     axisFormat %s
     todayMarker off
     section CPU
-    P1 :0, 4
-    IDLE :4, 5
-    P2 :5, 8
-    P3 :8, 11
-    P4 :11, 13
-    P5 :13, 16
-    P6 :16, 19
-    P3 :19, 22
-    P7 :22, 25
-    P8 :25, 27
-    P5 :27, 29
-    P9 :29, 32
-    P6 :32, 33
-    P10 :33, 36
-    P7 :36, 39
-    P10 :39, 40
-    P7 :40, 41
+    P1 :s0, 0, 4s
+    section Idle
+    IDLE :crit, s1, after s0, 1s
+    section CPU
+    P2 :s2, after s1, 3s
+    P3 :s3, after s2, 3s
+    P4 :s4, after s3, 2s
+    P5 :s5, after s4, 3s
+    P6 :s6, after s5, 3s
+    P3 :s7, after s6, 3s
+    P7 :s8, after s7, 3s
+    P8 :s9, after s8, 2s
+    P5 :s10, after s9, 2s
+    P9 :s11, after s10, 3s
+    P6 :s12, after s11, 1s
+    P10 :s13, after s12, 3s
+    P7 :s14, after s13, 3s
+    P10 :s15, after s14, 1s
+    P7 :s16, after s15, 1s
 ```
 
 #### 5.4 Priority Scheduling (Non-Preemptive)
@@ -211,17 +217,19 @@ gantt
     axisFormat %s
     todayMarker off
     section CPU
-    P1 :0, 4
-    IDLE :4, 5
-    P3 :5, 11
-    P4 :11, 13
-    P6 :13, 17
-    P8 :17, 19
-    P9 :19, 22
-    P5 :22, 27
-    P10 :27, 31
-    P7 :31, 38
-    P2 :38, 41
+    P1 :s0, 0, 4s
+    section Idle
+    IDLE :crit, s1, after s0, 1s
+    section CPU
+    P3 :s2, after s1, 6s
+    P4 :s3, after s2, 2s
+    P6 :s4, after s3, 4s
+    P8 :s5, after s4, 2s
+    P9 :s6, after s5, 3s
+    P5 :s7, after s6, 5s
+    P10 :s8, after s7, 4s
+    P7 :s9, after s8, 7s
+    P2 :s10, after s9, 3s
 ```
 
 #### 5.5 Priority Scheduling with Aging (`AGING_THRESHOLD = 5`)
@@ -230,22 +238,24 @@ gantt
 displayMode: compact
 ---
 gantt
-    title Priority Scheduling with Aging (W = 5)
+    title Priority Scheduling with Aging
     dateFormat X
     axisFormat %s
     todayMarker off
     section CPU
-    P1 :0, 4
-    IDLE :4, 5
-    P3 :5, 11
-    P4 :11, 13
-    P6 :13, 17
-    P8 :17, 19
-    P5 :19, 24
-    P9 :24, 27
-    P2 :27, 30
-    P10 :30, 34
-    P7 :34, 41
+    P1 :s0, 0, 4s
+    section Idle
+    IDLE :crit, s1, after s0, 1s
+    section CPU
+    P3 :s2, after s1, 6s
+    P4 :s3, after s2, 2s
+    P6 :s4, after s3, 4s
+    P8 :s5, after s4, 2s
+    P5 :s6, after s5, 5s
+    P9 :s7, after s6, 3s
+    P2 :s8, after s7, 3s
+    P10 :s9, after s8, 4s
+    P7 :s10, after s9, 7s
 ```
 
 ### Analysis
@@ -1333,12 +1343,26 @@ void renderMermaidGantt(const ScheduleResult *result) {
     printf("    dateFormat X\n");
     printf("    axisFormat %%s\n");
     printf("    todayMarker off\n");
-    printf("    section CPU\n");
+    int inIdleSection = -1;
     for (int i = 0; i < result->timelineCount; i++) {
         const GanttSegment *seg = &result->timeline[i];
+        int isIdle = (seg->pid == GANTT_IDLE_PID);
+        int duration = seg->endTime - seg->startTime;
         char label[16];
         formatSegmentLabel(seg->pid, label, sizeof(label));
-        printf("    %s :%d, %d\n", label, seg->startTime, seg->endTime);
+
+        if (isIdle != inIdleSection) {
+            printf("    section %s\n", isIdle ? "Idle" : "CPU");
+            inIdleSection = isIdle;
+        }
+
+        if (i == 0) {
+            printf("    %s :%ss%d, %d, %ds\n",
+                   label, isIdle ? "crit, " : "", i, seg->startTime, duration);
+        } else {
+            printf("    %s :%ss%d, after s%d, %ds\n",
+                   label, isIdle ? "crit, " : "", i, i - 1, duration);
+        }
     }
     printf("```\n");
 }

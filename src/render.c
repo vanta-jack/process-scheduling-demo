@@ -192,12 +192,26 @@ void renderMermaidGantt(const ScheduleResult *result) {
     printf("    dateFormat X\n");
     printf("    axisFormat %%s\n");
     printf("    todayMarker off\n");
-    printf("    section CPU\n");
+    int inIdleSection = -1;
     for (int i = 0; i < result->timelineCount; i++) {
         const GanttSegment *seg = &result->timeline[i];
+        int isIdle = (seg->pid == GANTT_IDLE_PID);
+        int duration = seg->endTime - seg->startTime;
         char label[16];
         formatSegmentLabel(seg->pid, label, sizeof(label));
-        printf("    %s :%d, %d\n", label, seg->startTime, seg->endTime);
+
+        if (isIdle != inIdleSection) {
+            printf("    section %s\n", isIdle ? "Idle" : "CPU");
+            inIdleSection = isIdle;
+        }
+
+        if (i == 0) {
+            printf("    %s :%ss%d, %d, %ds\n",
+                   label, isIdle ? "crit, " : "", i, seg->startTime, duration);
+        } else {
+            printf("    %s :%ss%d, after s%d, %ds\n",
+                   label, isIdle ? "crit, " : "", i, i - 1, duration);
+        }
     }
     printf("```\n");
 }
