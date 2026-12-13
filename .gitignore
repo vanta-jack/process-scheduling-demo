@@ -1,0 +1,10 @@
+# Compiled binaries and archives
+bin/*
+!bin/.gitkeep
+*.o
+
+# Editor / OS artifacts
+.DS_Store
+*.swp
+*.swo
+*~

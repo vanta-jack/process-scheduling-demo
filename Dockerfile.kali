@@ -1,0 +1,7 @@
+FROM kalilinux/kali-rolling
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc make zip libc6-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
