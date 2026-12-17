@@ -71,12 +71,12 @@ effectivePriority = max(0, priority - floor(waitTime / AGING_THRESHOLD))
 For every 5 time units spent waiting in the ready queue, a process's numeric priority decreases by 1 (clamped at floor `0`, highest urgency), guaranteeing that low-priority processes eventually outrank newly arriving higher-priority processes. Ties break by base `priority`, then FCFS.
 
 ### Mathematical Formulas (*OSC 10e* §5.2)
-For each process `i` in `1..N`:
-- **Turnaround Time:** `TAT_i = CT_i - AT_i`
-- **Waiting Time:** `WT_i = TAT_i - BT_i`
-- **Average Waiting Time:** `Avg WT = (1 / N) * sum(WT_i)`
-- **Average Turnaround Time:** `Avg TAT = (1 / N) * sum(TAT_i)`
-- **Throughput:** `Throughput = N / Total Completion Time`, where `Total Completion Time = max(CT_i)`
+For each process $i \in \{1, \dots, N\}$:
+- **Turnaround Time:** $\mathrm{TAT}_i = \mathrm{CT}_i - \mathrm{AT}_i$
+- **Waiting Time:** $\mathrm{WT}_i = \mathrm{TAT}_i - \mathrm{BT}_i$
+- **Average Waiting Time:** $\overline{\mathrm{WT}} = \dfrac{1}{N} \sum_{i=1}^{N} \mathrm{WT}_i$
+- **Average Turnaround Time:** $\overline{\mathrm{TAT}} = \dfrac{1}{N} \sum_{i=1}^{N} \mathrm{TAT}_i$
+- **Throughput:** $\mathrm{Throughput} = \dfrac{N}{T_{\text{total}}}$, where $T_{\text{total}} = \max_{1 \le i \le N} \mathrm{CT}_i$
 
 ### Gantt Chart Generation Logic
 - Each algorithm tracks `currentTime` in a loop and appends a `GanttSegment` for every CPU execution burst or idle gap (`GANTT_IDLE_PID`), coalescing contiguous segments that belong to the same PID.

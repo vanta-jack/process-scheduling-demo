@@ -32,6 +32,7 @@ SRC_ASSETS_DIR = ASSETS_DIR / "source"
 
 CHROME = shutil.which("google-chrome") or "/home/ubuntu/.local/bin/google-chrome"
 MERMAID_JS = Path("/tmp/mermaid.min.js")
+MATHJAX_JS = Path("/tmp/mathjax-tex-svg.js")
 
 SOURCE_FILES = [
     "include/scheduler.h",
@@ -49,6 +50,15 @@ def ensure_mermaid_js():
             check=True,
         )
     return MERMAID_JS.read_text()
+
+
+def ensure_mathjax_js():
+    if not MATHJAX_JS.exists():
+        subprocess.run(
+            ["curl", "-sL", "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js", "-o", str(MATHJAX_JS)],
+            check=True,
+        )
+    return MATHJAX_JS.read_text()
 
 
 def render_html_to_png(html_content: str, out_png: Path, width: int = 860):
@@ -597,8 +607,79 @@ ALL CLI INPUT VALIDATION & INTEGRATION TESTS PASSED."""
         return f'\n\n<div class="mermaid-placeholder" data-idx="{i}"></div>\n\n'
 
     md_proc = re.sub(r"```mermaid\s*\n(.*?)\n```", replace_mermaid, md_text, flags=re.DOTALL)
+
+    # Extract LaTeX math ($...$ and $$...$$) outside code fences/spans before Markdown parsing
+    math_exprs = []
+
+    def extract_math_from_md(text: str) -> str:
+        # Preserve fenced code blocks and inline code spans untouched
+        token_re = re.compile(r"(```.*?```|`[^`\n]+`|\$\$.*?\$\$|\$(?!\s)([^$\n]+?)(?<!\s)\$)", re.DOTALL)
+
+        def repl(m):
+            tok = m.group(0)
+            if tok.startswith("`"):
+                return tok
+            idx = len(math_exprs)
+            if tok.startswith("$$"):
+                math_exprs.append((True, tok[2:-2].strip()))
+                return f'\n\n<div class="math-placeholder" data-idx="{idx}"></div>\n\n'
+            math_exprs.append((False, m.group(2).strip()))
+            return f'<span class="math-placeholder" data-idx="{idx}"></span>'
+
+        return token_re.sub(repl, text)
+
+    md_proc = extract_math_from_md(md_proc)
     renderer = mistune.create_markdown(escape=False, plugins=["table", "strikethrough", "url"])
     body_html = renderer(md_proc)
+
+    # Render LaTeX expressions to inline SVGs via MathJax 3 (tex-svg)
+    if math_exprs:
+        mathjax_js = ensure_mathjax_js()
+        math_nodes = "\n".join(
+            f'<div class="math-item" id="mj-{i}" data-display="{"1" if disp else "0"}">{html.escape(tex)}</div>'
+            for i, (disp, tex) in enumerate(math_exprs)
+        )
+        mj_harness = f"""<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body>{math_nodes}
+<script>
+window.MathJax = {{
+  svg: {{ fontCache: 'none' }},
+  startup: {{ typeset: false }}
+}};
+</script>
+<script>{mathjax_js}</script>
+<script>
+(async () => {{
+  await MathJax.startup.promise;
+  for (const el of document.querySelectorAll(".math-item")) {{
+    const disp = el.getAttribute("data-display") === "1";
+    const node = MathJax.tex2svg(el.textContent, {{ display: disp }});
+    el.innerHTML = "";
+    el.appendChild(node);
+    el.setAttribute("data-status", "ok");
+  }}
+  document.body.setAttribute("data-done", "1");
+}})();
+</script></body></html>"""
+        mj_path = Path("/tmp/_mathjax_build.html")
+        mj_path.write_text(mj_harness)
+        mj_res = subprocess.run(
+            [CHROME, "--headless=new", "--no-sandbox", "--disable-gpu", "--virtual-time-budget=8000", "--dump-dom", f"file://{mj_path}"],
+            capture_output=True, text=True, check=True, timeout=30,
+        )
+        math_svgs = {}
+        for i in range(len(math_exprs)):
+            m = re.search(rf'<div class="math-item" id="mj-{i}"[^>]*data-status="ok">(.*?)</div>', mj_res.stdout, re.DOTALL)
+            assert m, f"MathJax item {i} failed to render"
+            cleaned = re.sub(r"<mjx-assistive-mml[^>]*>.*?</mjx-assistive-mml>", "", m.group(1), flags=re.DOTALL)
+            math_svgs[i] = cleaned
+
+        body_html = re.sub(
+            r'<(?:span|div) class="math-placeholder" data-idx="(\d+)"></(?:span|div)>',
+            lambda m: math_svgs[int(m.group(1))],
+            body_html,
+        )
 
     # Render Mermaid v11 blocks to inline SVGs
     mermaid_js = ensure_mermaid_js()
@@ -719,6 +800,10 @@ mermaid.initialize({{ startOnLoad: false, theme: "default", securityLevel: "loos
       margin: 0.5em 0 1.1em;
     }}
     .mermaid-diagram svg {{ display: block; width: 100%; height: auto; }}
+    mjx-container {{ display: inline-block; vertical-align: middle; line-height: 1; }}
+    mjx-container[display="true"] {{ display: block; text-align: center; margin: 0.6em 0; }}
+    mjx-container svg {{ vertical-align: middle; }}
+    mjx-assistive-mml {{ display: none !important; }}
     img.terminal-shot {{
       display: block;
       width: 100%;
