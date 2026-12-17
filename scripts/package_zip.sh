@@ -11,12 +11,12 @@ cd "${REPO_ROOT}"
 
 INCLUDE_PATHS=(
     "Makefile"
-    "Dockerfile.kali"
     "README.md"
     "include"
     "src"
     "tests"
-    "scripts"
+    "scripts/run_workload.sh"
+    "scripts/package_zip.sh"
 )
 
 if [[ -d "docs" ]]; then

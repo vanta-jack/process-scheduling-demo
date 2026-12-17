@@ -60,7 +60,7 @@ typedef struct ScheduleResult {
 /* Releases heap buffers owned by a ScheduleResult. */
 void scheduleResultFree(ScheduleResult *result);
 
-/* Five required CPU scheduling algorithms (each operates on an isolated copy). */
+/* Five CPU scheduling algorithms (each operates on an isolated copy). */
 ScheduleResult runFCFS(const Process *input, int count);
 ScheduleResult runSJF(const Process *input, int count);
 ScheduleResult runRoundRobin(const Process *input, int count, int quantum);

@@ -3,7 +3,7 @@
 | Field | Details |
 | --- | --- |
 | **Project Title** | Multi-Algorithm CPU Scheduler |
-| **Course Name & Code** | Operating Systems — CPEOPS 303 (1st Semester, A.Y. 2025–2026) |
+| **Course Name & Code** | Operating Systems — CPEOPS 303 (1st Semester, A.Y. 2026–2027) |
 | **Project** | Endterm Project 1 |
 | **Members** | Aquino, Marianne<br>Baritos, Ashley Kate<br>Dela Cruz, Earl Justine<br>Encabo, Justin Jacob<br>Lapinozo, Ashley Marie<br>Nombres, Yezeah |
 | **Submission Date** | December 18, 2026 |

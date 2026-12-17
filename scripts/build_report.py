@@ -783,6 +783,12 @@ mermaid.initialize({{ startOnLoad: false, theme: "default", securityLevel: "loos
         return match.group(0)
 
     body_html = re.sub(r'src="(assets/[^"]+\.png)"', inline_img, body_html)
+    body_html = re.sub(
+        r'(<h3>Final Results &amp; Verification Suite</h3>\s*<p>.*?</p>\s*<p><img[^>]*class="terminal-shot"[^>]*></p>)',
+        r'<div class="keep-together">\1</div>',
+        body_html,
+        flags=re.DOTALL,
+    )
 
     # Substitute <!-- APPENDIX_SOURCE_RASTER --> with styled source raster figures
     appendix_html_parts = []
@@ -891,7 +897,7 @@ mermaid.initialize({{ startOnLoad: false, theme: "default", securityLevel: "loos
       body {{ padding: 0; font-size: 10pt; line-height: 1.48; }}
       main {{ max-width: none; }}
       h1, h2, h3, h4 {{ break-after: avoid; page-break-after: avoid; }}
-      table, .mermaid-diagram, img.terminal-shot, img.chart-shot, figure.code-raster {{ break-inside: avoid; page-break-inside: avoid; }}
+      table, .mermaid-diagram, img.terminal-shot, img.chart-shot, figure.code-raster, .keep-together {{ break-inside: avoid; page-break-inside: avoid; }}
       img.terminal-shot {{ max-height: 215mm; width: auto; max-width: 100%; }}
     }}
   </style>
