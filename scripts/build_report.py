@@ -916,7 +916,7 @@ mermaid.initialize({{ startOnLoad: false, theme: "default", securityLevel: "loos
 </html>
 """
 
-    out_dir = Path(args.out_dir)
+    out_dir = Path(args.out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     html_out = out_dir / "report.html"
     pdf_out = out_dir / "CPEOPS - Endterm Project 1 Documentation.pdf"
