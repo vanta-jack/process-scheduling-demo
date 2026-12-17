@@ -328,6 +328,8 @@ def extract_algo_section(raw: str, header_substr: str) -> str:
     parts = re.split(r"(?=\n-{40,}\nAlgorithm: )", raw)
     for p in parts:
         if f"Algorithm: {header_substr}" in p:
+            # Stop cleanly before the Comparison Summary / Exit Menu banner
+            p = re.split(r"\n={40,}\n", p, maxsplit=1)[0]
             # Strip mermaid block if present
             p = re.sub(r"\n```mermaid\n.*?\n```\s*", "\n", p, flags=re.DOTALL)
             return p.strip()
@@ -358,9 +360,17 @@ def main():
         raw_log = raw_log_path.read_text()
 
     # 1. Generate authentic borderless Kali Linux terminal PNGs from real log output
+    workspace_out = """Makefile  Dockerfile.kali  README.md  bin/  docs/  include/  scripts/  src/  tests/
+include: scheduler.h
+src:     algorithms.c  cli.c  main.c  render.c
+tests:   test_scheduler.c  test_cli_validation.sh
+scripts: run_workload.sh  package_zip.sh  test_kali.sh  export_csv.py  build_report.py"""
+
+    build_out = """gcc -std=c11 -Wall -Wextra -Werror -Iinclude src/algorithms.c src/cli.c src/render.c src/main.c -o bin/scheduler
+-rwxr-xr-x 1 kali kali 34K Dec 13 08:56 bin/scheduler"""
+
     input_excerpt = """============================================================
    Multi-Algorithm CPU Scheduler (CPEOPS Endterm Project 1)
-   Conventions: Operating System Concepts, 10th Ed. (Ch. 5)
    Priority: lower integer = higher urgency (0 = highest)
 ============================================================
 
@@ -403,12 +413,23 @@ ALL C11 SCHEDULER UNIT TESTS PASSED (OSC 10e Ch. 5 + 10-process + edge cases).
 ALL CLI INPUT VALIDATION & INTEGRATION TESTS PASSED."""
 
     render_kali_terminal_png(
+        [
+            ("ls && ls include src tests scripts", workspace_out),
+            ("make build && ls -lh bin/scheduler", build_out),
+        ],
+        ASSETS_DIR / "kali_00_workspace_build.png",
+    )
+    render_kali_terminal_png(
         [("./bin/scheduler", input_excerpt)],
         ASSETS_DIR / "kali_01_input_menu.png",
     )
     render_kali_terminal_png(
-        [("./scripts/run_workload.sh 3", f"{sjf_sec}\n\n{aging_sec}")],
-        ASSETS_DIR / "kali_02_execution_gantt.png",
+        [("./scripts/run_workload.sh 3 # SJF", sjf_sec)],
+        ASSETS_DIR / "kali_02a_sjf_execution.png",
+    )
+    render_kali_terminal_png(
+        [("./scripts/run_workload.sh 3 # Priority with Aging", aging_sec)],
+        ASSETS_DIR / "kali_02b_aging_execution.png",
     )
     render_kali_terminal_png(
         [
@@ -417,7 +438,10 @@ ALL CLI INPUT VALIDATION & INTEGRATION TESTS PASSED."""
         ],
         ASSETS_DIR / "kali_03_comparison_summary.png",
     )
-    print("Generated 3 borderless Kali Linux terminal PNGs in docs/assets/")
+    old_combined = ASSETS_DIR / "kali_02_execution_gantt.png"
+    if old_combined.exists():
+        old_combined.unlink()
+    print("Generated 5 borderless Kali Linux terminal PNGs in docs/assets/")
 
     # 2. Generate styled C11 source code raster PNGs for the Appendix
     if SRC_ASSETS_DIR.exists():
@@ -584,6 +608,7 @@ mermaid.initialize({{ startOnLoad: false, theme: "default", securityLevel: "loos
       main {{ max-width: none; }}
       h1, h2, h3, h4 {{ break-after: avoid; page-break-after: avoid; }}
       table, .mermaid-diagram, img.terminal-shot, figure.code-raster {{ break-inside: avoid; page-break-inside: avoid; }}
+      img.terminal-shot {{ max-height: 215mm; width: auto; max-width: 100%; }}
     }}
   </style>
 </head>

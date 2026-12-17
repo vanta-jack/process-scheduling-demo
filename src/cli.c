@@ -90,7 +90,6 @@ static int isDuplicatePid(const Process *processes, int filled, int pid) {
 int readProcessesInteractive(Process *processes, int count) {
     printf("============================================================\n");
     printf("   Multi-Algorithm CPU Scheduler (CPEOPS Endterm Project 1)\n");
-    printf("   Conventions: Operating System Concepts, 10th Ed. (Ch. 5)\n");
     printf("   Priority: lower integer = higher urgency (0 = highest)\n");
     printf("============================================================\n\n");
     printf("Enter parameters for %d processes:\n", count);

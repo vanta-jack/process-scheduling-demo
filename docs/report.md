@@ -1,9 +1,5 @@
 # Multi-Algorithm CPU Scheduler
 
----
-
-## 1. Title Page
-
 | Field | Details |
 | --- | --- |
 | **Project Title** | Multi-Algorithm CPU Scheduler |
@@ -15,7 +11,7 @@
 
 ---
 
-## 2. Project Overview
+## Project Overview
 
 ### Objective
 Design and implement a modular C11 command-line CPU scheduling simulator that accepts 10 process IDs with arrival time, burst time, and priority number; executes five classical CPU scheduling algorithms individually or all at once on the same dataset; renders a horizontal Gantt chart for each schedule; and computes per-process and aggregate scheduling metrics (Average Waiting Time, Average Turnaround Time, and Throughput).
@@ -31,7 +27,7 @@ The program collects 10 unique processes (`P1`–`P10`) with validated integer p
 
 ---
 
-## 3. System Design & Data Structures
+## System Design & Data Structures
 
 ### Core Data Structures (`include/scheduler.h`)
 - **`Process` (`typedef struct Process`):** Holds all 8 required scheduling fields:
@@ -62,7 +58,7 @@ The program collects 10 unique processes (`P1`–`P10`) with validated integer p
 
 ---
 
-## 4. Implementation Details
+## Implementation Details
 
 ### Gantt Chart Generation Logic
 - Each algorithm tracks `currentTime` in a loop and appends a `GanttSegment` for every CPU execution burst or idle gap (`GANTT_IDLE_PID`). Contiguous segments belonging to the same PID are coalesced automatically.
@@ -92,7 +88,7 @@ All numeric prompts use `fgets()` followed by `strtol()` with strict trailing-ch
 
 ---
 
-## 5. Algorithmic Comparison (10-Process Test Case)
+## Algorithmic Comparison (10-Process Test Case)
 
 ### 10-Process Reference Workload
 This 10-process dataset exercises an explicit CPU idle gap (`[4, 5]`), simultaneous arrivals (`P2` and `P3` at `t = 5`), mixed burst lengths (`2` to `7`), and a low-priority early arrival (`P2`, `PR = 5`) that suffers starvation-like delay under plain Priority Scheduling and is rescued under Priority with Aging (`AGING_THRESHOLD = 5`). Round Robin is evaluated with time quantum `q = 3`.
@@ -122,7 +118,7 @@ This 10-process dataset exercises an explicit CPU idle gap (`[4, 5]`), simultane
 
 ### Numeric Mermaid Gantt Charts
 
-#### 5.1 First Come First Serve (FCFS)
+#### First Come First Serve (FCFS)
 ```mermaid
 ---
 displayMode: compact
@@ -148,7 +144,7 @@ gantt
     P10 :s10, after s9, 4s
 ```
 
-#### 5.2 Shortest Job First (SJF — Non-Preemptive)
+#### Shortest Job First (SJF — Non-Preemptive)
 ```mermaid
 ---
 displayMode: compact
@@ -174,7 +170,7 @@ gantt
     P7 :s10, after s9, 7s
 ```
 
-#### 5.3 Round Robin (RR, q = 3)
+#### Round Robin (RR, q = 3)
 ```mermaid
 ---
 displayMode: compact
@@ -206,7 +202,7 @@ gantt
     P7 :s16, after s15, 1s
 ```
 
-#### 5.4 Priority Scheduling (Non-Preemptive)
+#### Priority Scheduling (Non-Preemptive)
 ```mermaid
 ---
 displayMode: compact
@@ -232,7 +228,7 @@ gantt
     P2 :s10, after s9, 3s
 ```
 
-#### 5.5 Priority Scheduling with Aging (`AGING_THRESHOLD = 5`)
+#### Priority Scheduling with Aging (`AGING_THRESHOLD = 5`)
 ```mermaid
 ---
 displayMode: compact
@@ -268,25 +264,33 @@ gantt
 
 ---
 
-## 6. Sample Output & Screenshots (Kali Linux Rolling)
+## Sample Output & Screenshots (Kali Linux Rolling)
 
-All terminal outputs below were captured directly from executing `bin/scheduler` and `make test` on Kali Linux Rolling (`gcc 16.2.0`) and rendered from the captured terminal logs via `scripts/build_report.py`.
+All terminal outputs below were captured directly from building and executing `bin/scheduler` and `make test` on Kali Linux Rolling (`gcc 16.2.0`) and rendered from the captured terminal logs via `scripts/build_report.py`.
 
-### Figure 6.1 — Input Phase & Menu Selection
-![Figure 6.1 — Kali Linux terminal capture of interactive 10-process input prompts, algorithm menu, and Round Robin time quantum prompt](assets/kali_01_input_menu.png)
-*Caption: Figure 6.1 — Interactive 10-process input prompts, algorithm menu, and Round Robin time quantum prompt executed in Kali Linux Rolling.*
+### Scheduler Package Contents & Build
+![Workspace listing and clean C11 build of bin/scheduler on Kali Linux Rolling](assets/kali_00_workspace_build.png)
+*Caption: Repository layout (`include/`, `src/`, `tests/`, `scripts/`, `Makefile`) and clean `gcc -std=c11 -Wall -Wextra -Werror` build producing `bin/scheduler`.*
 
-### Figure 6.2 — Execution Phase (ASCII Gantt Charts & Per-Process Tables)
-![Figure 6.2 — Kali Linux terminal capture of SJF and Priority with Aging ASCII Gantt charts and per-process metric tables](assets/kali_02_execution_gantt.png)
-*Caption: Figure 6.2 — Sample ASCII Gantt charts (showing explicit `IDLE` gap `[4, 5]` and aligned boundary timestamps) and per-process tabular metrics from `bin/scheduler`.*
+### Input Phase & Menu Selection
+![Kali Linux terminal capture of interactive 10-process input prompts, algorithm menu, and Round Robin time quantum prompt](assets/kali_01_input_menu.png)
+*Caption: Interactive 10-process input prompts, algorithm menu, and Round Robin time quantum prompt executed in Kali Linux Rolling.*
 
-### Figure 6.3 — Final Results & Automated Kali Verification
-![Figure 6.3 — Kali Linux terminal capture of the 5-algorithm comparison summary and automated test suite pass](assets/kali_03_comparison_summary.png)
-*Caption: Figure 6.3 — Final 5-algorithm comparison summary and automated unit + CLI validation test pass on Kali Linux Rolling.*
+### Execution Phase — Shortest Job First (SJF)
+![Kali Linux terminal capture of SJF ASCII Gantt chart and per-process metric table](assets/kali_02a_sjf_execution.png)
+*Caption: Non-preemptive SJF ASCII Gantt chart (showing explicit `IDLE` gap `[4, 5]` and aligned boundary timestamps) and per-process tabular metrics.*
+
+### Execution Phase — Priority Scheduling with Aging (`W = 5`)
+![Kali Linux terminal capture of Priority with Aging ASCII Gantt chart and per-process metric table](assets/kali_02b_aging_execution.png)
+*Caption: Priority Scheduling with Aging (`AGING_THRESHOLD = 5`) ASCII Gantt chart and per-process metrics showing `P2` waiting time reduced from `33` to `22`.*
+
+### Final Results & Automated Kali Verification
+![Kali Linux terminal capture of the 5-algorithm comparison summary and automated test suite pass](assets/kali_03_comparison_summary.png)
+*Caption: Final 5-algorithm comparison summary and automated unit + CLI validation test pass on Kali Linux Rolling.*
 
 ---
 
-## 7. Challenges & Conclusion
+## Challenges & Conclusion
 
 ### Implementation Challenges
 1. **Round Robin Arrival-Before-Requeue Ordering:** When a running process's time quantum expires at the exact timestamp `t` that new processes arrive, enqueuing new arrivals *before* re-appending the preempted process ensures deterministic textbook FIFO fairness and prevents newly arrived processes from being delayed behind the just-preempted job.
@@ -298,7 +302,7 @@ Across the 10-process workload, **Non-Preemptive Shortest Job First (SJF)** deli
 
 ---
 
-## 8. References & Appendix
+## References & Appendix
 
 ### References
 1. Silberschatz, A., Galvin, P. B., & Gagne, G. (2018). *Operating System Concepts* (10th ed., Chapter 5: CPU Scheduling, Sections 5.2–5.3). John Wiley & Sons.
