@@ -20,5 +20,5 @@ docker run --rm \
         make all
         make test
         make zip
-        ls -lh bin/scheduler bin/test_scheduler bin/process-scheduling-demo.zip
+        ls -lh bin/scheduler bin/test_scheduler "bin/CPEOPS - Endterm Project 1 Source.zip"
     '

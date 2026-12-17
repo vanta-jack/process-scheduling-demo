@@ -10,6 +10,7 @@ HTML-based report & raster pipeline:
    into standalone HTML and print-ready A4 PDF.
 """
 
+import argparse
 import base64
 import csv
 import html
@@ -494,7 +495,12 @@ def extract_comparison_summary(raw: str) -> str:
 
 
 def main():
-    raw_log_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/tmp/mermaid_kali_out.txt")
+    parser = argparse.ArgumentParser(description="Build standalone HTML and PDF report.")
+    parser.add_argument("raw_log", nargs="?", default="/tmp/mermaid_kali_out.txt")
+    parser.add_argument("--out-dir", default="/home/ubuntu/report-preview")
+    args = parser.parse_args()
+
+    raw_log_path = Path(args.raw_log)
     if not raw_log_path.is_file():
         run_env = dict(os.environ, QUANTUM="3")
         proc = subprocess.run(
@@ -910,10 +916,10 @@ mermaid.initialize({{ startOnLoad: false, theme: "default", securityLevel: "loos
 </html>
 """
 
-    out_dir = Path("/home/ubuntu/report-preview")
+    out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     html_out = out_dir / "report.html"
-    pdf_out = out_dir / "report.pdf"
+    pdf_out = out_dir / "CPEOPS - Endterm Project 1 Documentation.pdf"
     html_out.write_text(final_html)
 
     subprocess.run(

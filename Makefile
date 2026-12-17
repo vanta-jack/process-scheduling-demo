@@ -8,7 +8,7 @@ SCRIPT_DIR  := scripts
 
 APP_BIN     := $(BIN_DIR)/scheduler
 TEST_BIN    := $(BIN_DIR)/test_scheduler
-ZIP_ARCHIVE := $(BIN_DIR)/process-scheduling-demo.zip
+ZIP_ARCHIVE := $(BIN_DIR)/CPEOPS - Endterm Project 1 Source.zip
 
 CORE_SRCS   := $(SRC_DIR)/algorithms.c $(SRC_DIR)/cli.c $(SRC_DIR)/render.c
 APP_SRCS    := $(CORE_SRCS) $(SRC_DIR)/main.c
@@ -37,10 +37,10 @@ test: $(TEST_BIN) $(APP_BIN)
 	./$(TEST_DIR)/test_cli_validation.sh
 
 zip:
-	./$(SCRIPT_DIR)/package_zip.sh $(ZIP_ARCHIVE)
+	./$(SCRIPT_DIR)/package_zip.sh "$(ZIP_ARCHIVE)"
 
 test-kali:
 	./$(SCRIPT_DIR)/test_kali.sh
 
 clean:
-	rm -f $(APP_BIN) $(TEST_BIN) $(ZIP_ARCHIVE) $(SRC_DIR)/*.o $(TEST_DIR)/*.o
+	rm -f $(APP_BIN) $(TEST_BIN) "$(ZIP_ARCHIVE)" $(BIN_DIR)/process-scheduling-demo.zip $(SRC_DIR)/*.o $(TEST_DIR)/*.o
