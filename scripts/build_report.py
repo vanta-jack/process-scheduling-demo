@@ -11,6 +11,7 @@ HTML-based report & raster pipeline:
 """
 
 import base64
+import csv
 import html
 import os
 import re
@@ -19,6 +20,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import mistune
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -319,6 +323,131 @@ def render_source_file_rasters(rel_path: str, lines_per_page: int = 62) -> list:
     return generated
 
 
+def render_comparison_chart(csv_path: Path, out_png: Path):
+    rows = []
+    with csv_path.open(newline="") as f:
+        for row in csv.DictReader(f):
+            name = row["algorithm"]
+            short_map = {
+                "First Come First Serve (FCFS)": "FCFS",
+                "Shortest Job First (SJF - Non-Preemptive)": "SJF (Non-Preemptive)",
+                "Round Robin (RR)": "Round Robin (q = 3)",
+                "Priority Scheduling (Non-Preemptive)": "Priority (Non-Preemptive)",
+                "Priority Scheduling with Aging": "Priority w/ Aging (W = 5)",
+            }
+            rows.append({
+                "label": short_map.get(name, name),
+                "avg_wt": float(row["avg_waiting_time"]),
+                "avg_tat": float(row["avg_turnaround_time"]),
+                "throughput": float(row["throughput"]),
+            })
+
+    # Order best (lowest Avg WT) at the top of the horizontal bar chart
+    rows.sort(key=lambda r: r["avg_wt"], reverse=True)
+
+    labels = [r["label"] for r in rows]
+    avg_wt = [r["avg_wt"] for r in rows]
+    avg_tat = [r["avg_tat"] for r in rows]
+    throughput = rows[0]["throughput"] if rows else 0.0
+
+    y = list(range(len(labels)))
+    bar_h = 0.36
+
+    fig, ax = plt.subplots(figsize=(8.6, 4.1), dpi=220)
+    fig.patch.set_facecolor("#ffffff")
+    ax.set_facecolor("#ffffff")
+
+    bars_wt = ax.barh(
+        [i + bar_h / 2 for i in y],
+        avg_wt,
+        height=bar_h,
+        color="#0072B2",
+        label="Avg Waiting Time",
+        zorder=3,
+    )
+    bars_tat = ax.barh(
+        [i - bar_h / 2 for i in y],
+        avg_tat,
+        height=bar_h,
+        color="#E69F00",
+        label="Avg Turnaround Time",
+        zorder=3,
+    )
+
+    for bar in bars_wt:
+        w = bar.get_width()
+        ax.text(
+            w + 0.18,
+            bar.get_y() + bar.get_height() / 2,
+            f"{w:.2f}",
+            va="center",
+            ha="left",
+            fontsize=9,
+            fontweight="semibold",
+            color="#1f2328",
+        )
+    for bar in bars_tat:
+        w = bar.get_width()
+        ax.text(
+            w + 0.18,
+            bar.get_y() + bar.get_height() / 2,
+            f"{w:.2f}",
+            va="center",
+            ha="left",
+            fontsize=9,
+            fontweight="semibold",
+            color="#1f2328",
+        )
+
+    ax.set_yticks(y)
+    ax.set_yticklabels(labels, fontsize=9.5, color="#1f2328")
+    ax.set_xlabel("Time Units (lower is better)", fontsize=9.5, color="#1f2328", labelpad=6)
+    ax.set_xlim(0, max(avg_tat) + 2.4)
+    ax.xaxis.grid(True, linestyle="--", alpha=0.45, color="#9ca3af", zorder=0)
+    ax.set_axisbelow(True)
+
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_color("#d0d7de")
+    ax.spines["bottom"].set_color("#d0d7de")
+    ax.tick_params(axis="both", colors="#1f2328", labelsize=9)
+
+    ax.text(
+        0.0,
+        1.12,
+        "SJF Achieves Lowest Average Waiting & Turnaround Time",
+        transform=ax.transAxes,
+        fontsize=11.5,
+        fontweight="bold",
+        color="#1f2328",
+        ha="left",
+        va="bottom",
+    )
+    ax.text(
+        0.0,
+        1.04,
+        f"Throughput is identical across all five schedules at {throughput:.4f} processes/unit time (Total CT = 41)",
+        transform=ax.transAxes,
+        fontsize=8.6,
+        color="#57606a",
+        ha="left",
+        va="bottom",
+    )
+
+    ax.legend(
+        loc="upper right",
+        frameon=True,
+        facecolor="#ffffff",
+        edgecolor="#d0d7de",
+        fontsize=9,
+    )
+
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout(rect=[0, 0, 1, 0.93])
+    fig.savefig(out_png, dpi=220, facecolor="#ffffff")
+    plt.close(fig)
+
+
 def img_to_data_uri(path: Path) -> str:
     b64 = base64.b64encode(path.read_bytes()).decode("ascii")
     return f"data:image/png;base64,{b64}"
@@ -446,6 +575,10 @@ ALL CLI INPUT VALIDATION & INTEGRATION TESTS PASSED."""
         old_combined.unlink()
     print("Generated 5 borderless Kali Linux terminal PNGs in docs/assets/")
 
+    # 1b. Generate horizontal comparison bar chart from docs/data/comparison.csv
+    render_comparison_chart(DOCS_DIR / "data" / "comparison.csv", ASSETS_DIR / "comparison_chart.png")
+    print("Generated horizontal comparison bar chart in docs/assets/comparison_chart.png")
+
     # 2. Generate styled C11 source code raster PNGs for the Appendix
     if SRC_ASSETS_DIR.exists():
         shutil.rmtree(SRC_ASSETS_DIR)
@@ -511,7 +644,8 @@ mermaid.initialize({{ startOnLoad: false, theme: "default", securityLevel: "loos
         rel = match.group(1)
         img_path = DOCS_DIR / rel
         if img_path.is_file():
-            return f'src="{img_to_data_uri(img_path)}" class="terminal-shot"'
+            cls = "chart-shot" if rel.endswith("comparison_chart.png") else "terminal-shot"
+            return f'src="{img_to_data_uri(img_path)}" class="{cls}"'
         return match.group(0)
 
     body_html = re.sub(r'src="(assets/[^"]+\.png)"', inline_img, body_html)
@@ -593,6 +727,15 @@ mermaid.initialize({{ startOnLoad: false, theme: "default", securityLevel: "loos
       border-radius: 0;
       margin: 0.4em 0 0.5em;
     }}
+    img.chart-shot {{
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      background: #ffffff;
+      margin: 0.5em 0 1.1em;
+    }}
     figure.code-raster {{
       margin: 0 0 14px;
       padding: 0;
@@ -610,7 +753,7 @@ mermaid.initialize({{ startOnLoad: false, theme: "default", securityLevel: "loos
       body {{ padding: 0; font-size: 10pt; line-height: 1.48; }}
       main {{ max-width: none; }}
       h1, h2, h3, h4 {{ break-after: avoid; page-break-after: avoid; }}
-      table, .mermaid-diagram, img.terminal-shot, figure.code-raster {{ break-inside: avoid; page-break-inside: avoid; }}
+      table, .mermaid-diagram, img.terminal-shot, img.chart-shot, figure.code-raster {{ break-inside: avoid; page-break-inside: avoid; }}
       img.terminal-shot {{ max-height: 215mm; width: auto; max-width: 100%; }}
     }}
   </style>

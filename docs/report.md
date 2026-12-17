@@ -14,7 +14,7 @@
 ## Project Overview
 
 ### Objective
-Design and implement a modular C11 command-line CPU scheduling simulator that accepts 10 process IDs with arrival time, burst time, and priority number; executes five classical CPU scheduling algorithms individually or all at once on the same dataset; renders a horizontal Gantt chart for each schedule; and computes per-process and aggregate scheduling metrics (Average Waiting Time, Average Turnaround Time, and Throughput).
+This project implements a modular C11 command-line CPU scheduling simulator that accepts 10 process IDs with arrival time, burst time, and priority number; executes five classical CPU scheduling algorithms individually or all at once on the same dataset; renders a horizontal Gantt chart for each schedule; and computes per-process and aggregate scheduling metrics (Average Waiting Time, Average Turnaround Time, and Throughput).
 
 ### Language & Tools
 - **Language Standard:** C11 (`gcc -std=c11 -Wall -Wextra -Werror`, standard C library only)
@@ -30,7 +30,7 @@ The program collects 10 unique processes (`P1`–`P10`) with validated integer p
 ## System Design & Data Structures
 
 ### Core Data Structures (`include/scheduler.h`)
-- **`Process` (`typedef struct Process`):** Holds all 8 required scheduling fields:
+- **`Process` (`typedef struct Process`):** Stores the per-process scheduling attributes and computed metrics:
   - `pid` — positive unique process identifier
   - `arrivalTime` — time unit when the process enters the ready queue (`>= 0`)
   - `burstTime` — total CPU burst required (`> 0`)
@@ -47,7 +47,7 @@ The program collects 10 unique processes (`P1`–`P10`) with validated integer p
 - `src/algorithms.c` — Five isolated scheduling functions (`runFCFS`, `runSJF`, `runRoundRobin`, `runPriority`, `runPriorityWithAging`) plus timeline coalescing and metric finalization.
 - `src/cli.c` — Line-based input validation (`fgets` + `strtol`), duplicate PID checks, menu selection, and Round Robin quantum prompt.
 - `src/render.c` — Horizontal ASCII Gantt chart renderer, per-process metric tables, 5-algorithm comparison summary, and numeric Mermaid `gantt` exporter.
-- `src/main.c` — Clean orchestration loop connecting CLI input, algorithm dispatch, and output rendering.
+- `src/main.c` — Entry point connecting CLI input, algorithm dispatch, and output rendering.
 
 ### Algorithm Flows (*Operating System Concepts, 10th Edition*, Chapter 5)
 1. **FCFS (§5.3.1):** Sorts process indices by `(arrivalTime ASC, inputOrder ASC)` via stable insertion sort; dispatches each process non-preemptively to completion, emitting `IDLE` segments whenever `currentTime < arrivalTime`.
@@ -60,13 +60,8 @@ The program collects 10 unique processes (`P1`–`P10`) with validated integer p
 
 ## Implementation Details
 
-### Gantt Chart Generation Logic
-- Each algorithm tracks `currentTime` in a loop and appends a `GanttSegment` for every CPU execution burst or idle gap (`GANTT_IDLE_PID`). Contiguous segments belonging to the same PID are coalesced automatically.
-- `renderGanttChart()` renders horizontal Silberschatz-style boxes (`| P1 | IDLE | P2 |`) with boundary timestamps aligned directly beneath each vertical `+` divider, automatically wrapping timelines longer than 10 segments onto clean continuation rows.
-- `renderMermaidGantt()` exports the exact same `GanttSegment` array as Mermaid `gantt` blocks configured with `dateFormat X`, `axisFormat %s`, `todayMarker off`, and `displayMode: compact` so numeric CPU time units render without calendar dates.
-
 ### Aging Formula (`#define AGING_THRESHOLD 5`)
-To prevent starvation without adding an unrequested CLI prompt, the aging threshold is defined as a fixed constant `AGING_THRESHOLD = 5` and displayed in the Priority with Aging output header. At dispatch time `currentTime`, each arrived waiting process receives an effective priority:
+The aging threshold is defined as a fixed constant `AGING_THRESHOLD = 5` and displayed in the Priority with Aging output header. At dispatch time `currentTime`, each arrived waiting process receives an effective priority:
 
 ```text
 waitTime          = currentTime - arrivalTime
@@ -83,6 +78,11 @@ For each process `i` in `1..N`:
 - **Average Turnaround Time:** `Avg TAT = (1 / N) * sum(TAT_i)`
 - **Throughput:** `Throughput = N / Total Completion Time`, where `Total Completion Time = max(CT_i)`
 
+### Gantt Chart Generation Logic
+- Each algorithm tracks `currentTime` in a loop and appends a `GanttSegment` for every CPU execution burst or idle gap (`GANTT_IDLE_PID`), coalescing contiguous segments that belong to the same PID.
+- `renderGanttChart()` prints horizontal Silberschatz-style boxes (`| P1 | IDLE | P2 |`) with boundary timestamps aligned beneath each vertical `+` divider, wrapping timelines longer than 10 segments onto continuation rows.
+- `renderMermaidGantt()` exports the `GanttSegment` array as Mermaid `gantt` blocks configured with `dateFormat X`, `axisFormat %s`, `todayMarker off`, and `displayMode: compact` so numeric CPU time units render without calendar dates.
+
 ### Input Validation & Error Handling
 All numeric prompts use `fgets()` followed by `strtol()` with strict trailing-character and range validation, preventing `scanf()` buffer-stuck loops. The CLI rejects non-numeric text, blank lines (except when accepting the default RR quantum `1`), duplicate PIDs, negative arrival times, `burstTime <= 0`, and RR `quantum <= 0`.
 
@@ -94,10 +94,10 @@ To keep scheduling results consistent and reproducible across edits and machines
 
 ---
 
-## Algorithmic Comparison (10-Process Test Case)
+## Algorithmic Comparison
 
-### 10-Process Reference Workload
-This 10-process dataset exercises an explicit CPU idle gap (`[4, 5]`), simultaneous arrivals (`P2` and `P3` at `t = 5`), mixed burst lengths (`2` to `7`), and a low-priority early arrival (`P2`, `PR = 5`) that suffers starvation-like delay under plain Priority Scheduling and is rescued under Priority with Aging (`AGING_THRESHOLD = 5`). Round Robin is evaluated with time quantum `q = 3`.
+### Reference Workload
+This dataset exercises an explicit CPU idle gap (`[4, 5]`), simultaneous arrivals (`P2` and `P3` at `t = 5`), mixed burst lengths (`2` to `7`), and a low-priority early arrival (`P2`, `PR = 5`) that suffers starvation-like delay under plain Priority Scheduling and is rescued under Priority with Aging (`AGING_THRESHOLD = 5`). Round Robin is evaluated with time quantum `q = 3`.
 
 | PID | Arrival Time | Burst Time | Priority (lower = higher) |
 | --- | ---: | ---: | ---: |
@@ -112,7 +112,7 @@ This 10-process dataset exercises an explicit CPU idle gap (`[4, 5]`), simultane
 | P9 | 18 | 3 | 2 |
 | P10 | 20 | 4 | 3 |
 
-### Algorithmic Comparison Summary (6×4 Table)
+### Algorithmic Comparison Summary
 
 | Algorithm | Avg Waiting Time | Avg Turnaround Time | Throughput (proc/unit) |
 | --- | ---: | ---: | ---: |
@@ -122,7 +122,9 @@ This 10-process dataset exercises an explicit CPU idle gap (`[4, 5]`), simultane
 | Priority Scheduling (Non-Preemptive) | 7.90 | 11.90 | 0.2439 |
 | Priority Scheduling with Aging (W = 5) | 7.60 | 11.60 | 0.2439 |
 
-### Numeric Mermaid Gantt Charts
+![Horizontal bar chart comparing Average Waiting Time and Average Turnaround Time across the five scheduling algorithms](assets/comparison_chart.png)
+
+### Gantt Charts
 
 #### First Come First Serve (FCFS)
 ```mermaid
@@ -270,31 +272,25 @@ gantt
 
 ---
 
-## Sample Output & Screenshots (Kali Linux)
-
-The terminal captures below show the project directory layout, clean C11 compilation of `bin/scheduler`, interactive execution on the 10-process workload, and verification via `make test` on Kali Linux.
+## Sample Output & Screenshots
 
 ### Scheduler Package Contents & Build
-![Workspace listing and clean C11 build of bin/scheduler on Kali Linux](assets/kali_00_workspace_build.png)
-*Caption: Project source and test layout (`include/`, `src/`, `tests/`) and clean `gcc -std=c11 -Wall -Wextra -Werror` build producing `bin/scheduler`.*
+![Workspace listing and C11 build of bin/scheduler](assets/kali_00_workspace_build.png)
 
 ### Input Phase & Menu Selection
-![Kali Linux terminal capture of interactive 10-process input prompts, algorithm menu, and Round Robin time quantum prompt](assets/kali_01_input_menu.png)
-*Caption: Interactive 10-process input prompts, algorithm menu, and Round Robin time quantum prompt executed on Kali Linux.*
+![Interactive 10-process input prompts, algorithm menu, and Round Robin time quantum prompt](assets/kali_01_input_menu.png)
 
 ### Execution Phase — Shortest Job First (SJF)
-![Kali Linux terminal capture of SJF ASCII Gantt chart and per-process metric table](assets/kali_02a_sjf_execution.png)
-*Caption: Non-preemptive SJF ASCII Gantt chart (showing explicit `IDLE` gap `[4, 5]` and aligned boundary timestamps) and per-process tabular metrics.*
+![SJF ASCII Gantt chart and per-process metric table](assets/kali_02a_sjf_execution.png)
 
 ### Execution Phase — Priority Scheduling with Aging (`W = 5`)
-![Kali Linux terminal capture of Priority with Aging ASCII Gantt chart and per-process metric table](assets/kali_02b_aging_execution.png)
-*Caption: Priority Scheduling with Aging (`AGING_THRESHOLD = 5`) ASCII Gantt chart and per-process metrics showing `P2` waiting time reduced from `33` to `22`.*
+![Priority with Aging ASCII Gantt chart and per-process metric table](assets/kali_02b_aging_execution.png)
+*Aging reduces `P2` waiting time from `33` to `22` units by promoting its effective priority ahead of `P10` and `P7`.*
 
 ### Final Results & Verification Suite
 Alongside the 5-algorithm comparison summary, running `make test` confirms that the scheduling formulas, edge-case timelines, and CLI input guards pass consistently on the compiled binary.
 
-![Kali Linux terminal capture of the 5-algorithm comparison summary and verification test suite pass](assets/kali_03_comparison_summary.png)
-*Caption: Final 5-algorithm comparison summary and unit + CLI validation test suite pass on Kali Linux.*
+![Comparison summary and verification test suite pass](assets/kali_03_comparison_summary.png)
 
 ---
 
@@ -302,8 +298,8 @@ Alongside the 5-algorithm comparison summary, running `make test` confirms that 
 
 ### Implementation Challenges
 1. **Round Robin Arrival-Before-Requeue Ordering:** When a running process's time quantum expires at the exact timestamp `t` that new processes arrive, enqueuing new arrivals *before* re-appending the preempted process ensures deterministic textbook FIFO fairness and prevents newly arrived processes from being delayed behind the just-preempted job.
-2. **Robust C11 Input Validation:** Standard `scanf("%d", ...)` leaves invalid tokens in `stdin`, causing infinite loops on non-numeric input. Switching to `fgets()` + `strtol()` with strict trailing-character inspection handled non-numeric input, negative numbers, zero burst times, duplicate PIDs, and empty-line defaults cleanly.
-3. **Preventing Starvation with a Clean CLI:** Defining `AGING_THRESHOLD = 5` as a documented compile-time constant keeps the interactive prompt flow focused on the Round Robin time quantum while clearly demonstrating starvation prevention on `P2`.
+2. **Line-Based C11 Input Validation:** Standard `scanf("%d", ...)` leaves invalid tokens in `stdin`, causing infinite loops on non-numeric input. Switching to `fgets()` + `strtol()` with strict trailing-character inspection handles non-numeric input, negative numbers, zero burst times, duplicate PIDs, and empty-line defaults reliably.
+3. **Starvation Prevention Without Extra Prompts:** Defining `AGING_THRESHOLD = 5` as a documented compile-time constant keeps the interactive prompt flow focused on the Round Robin time quantum while demonstrating starvation prevention on `P2`.
 
 ### Conclusion
 Across the 10-process workload, **Non-Preemptive Shortest Job First (SJF)** delivered the best overall performance with an Average Waiting Time of **6.00** and Average Turnaround Time of **10.00**, outperforming FCFS (`8.80`), Priority (`7.90`), Priority with Aging (`7.60`), and Round Robin (`10.50`). When process priorities must be respected, **Priority Scheduling with Aging** proved strictly superior to plain Priority Scheduling, preventing starvation of `P2` (cutting its wait from `33` to `22` units) while simultaneously improving average waiting time (`7.60` vs. `7.90`). All five algorithms were verified against the *Operating System Concepts, 10th Edition* Chapter 5 worked examples and built cleanly with zero warnings under `gcc -std=c11 -Wall -Wextra -Werror` on Kali Linux.
