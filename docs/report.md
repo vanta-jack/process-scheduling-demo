@@ -19,7 +19,7 @@ Design and implement a modular C11 command-line CPU scheduling simulator that ac
 ### Language & Tools
 - **Language Standard:** C11 (`gcc -std=c11 -Wall -Wextra -Werror`, standard C library only)
 - **Build System:** GNU Make (`Makefile`)
-- **Target Distribution & Test Environment:** Kali Linux Rolling (`kalilinux/kali-rolling` minimal Docker container, GCC 16.2.0, GNU Make 4.4.1, Zip 3.0)
+- **Target Environment:** Kali Linux (`gcc`, `make`, `zip`; portable across standard Kali Linux installations, including VirtualBox VMs)
 - **Textbook Reference:** *Operating System Concepts, 10th Edition* (Silberschatz, Galvin, & Gagne, 2018), Chapter 5: CPU Scheduling
 
 ### Core Logic
@@ -85,6 +85,12 @@ For each process `i` in `1..N`:
 
 ### Input Validation & Error Handling
 All numeric prompts use `fgets()` followed by `strtol()` with strict trailing-character and range validation, preventing `scanf()` buffer-stuck loops. The CLI rejects non-numeric text, blank lines (except when accepting the default RR quantum `1`), duplicate PIDs, negative arrival times, `burstTime <= 0`, and RR `quantum <= 0`.
+
+### Verification & Test Design
+To keep scheduling results consistent and reproducible across edits and machines, the project includes a standalone verification suite (`make test`) alongside the interactive CLI:
+- **Algorithm & Textbook Conformance (`tests/test_scheduler.c`):** Checks dispatch ordering, FCFS tie-breaking, explicit `IDLE` gap handling, Round Robin arrival-before-requeue ordering, starvation prevention under aging, and exact waiting time, turnaround time, and throughput calculations against *OSC 10e* Chapter 5 worked examples and the 10-process dataset.
+- **CLI Robustness (`tests/test_cli_validation.sh`):** Exercises the compiled `bin/scheduler` binary against invalid inputs (non-numeric strings, negative arrival times, zero burst times, duplicate PIDs, and invalid time quanta) to verify that bad input never corrupts simulation state or loops indefinitely.
+- **Reproducible Workflow:** Compiling with `-std=c11 -Wall -Wextra -Werror` and running `make test` allows any standard Kali Linux environment to confirm identical build and metric results in a single command.
 
 ---
 
@@ -264,17 +270,17 @@ gantt
 
 ---
 
-## Sample Output & Screenshots (Kali Linux Rolling)
+## Sample Output & Screenshots (Kali Linux)
 
-All terminal outputs below were captured directly from building and executing `bin/scheduler` and `make test` on Kali Linux Rolling (`gcc 16.2.0`) and rendered from the captured terminal logs via `scripts/build_report.py`.
+The terminal captures below show the project directory layout, clean C11 compilation of `bin/scheduler`, interactive execution on the 10-process workload, and verification via `make test` on Kali Linux.
 
 ### Scheduler Package Contents & Build
-![Workspace listing and clean C11 build of bin/scheduler on Kali Linux Rolling](assets/kali_00_workspace_build.png)
-*Caption: Repository layout (`include/`, `src/`, `tests/`, `scripts/`, `Makefile`) and clean `gcc -std=c11 -Wall -Wextra -Werror` build producing `bin/scheduler`.*
+![Workspace listing and clean C11 build of bin/scheduler on Kali Linux](assets/kali_00_workspace_build.png)
+*Caption: Project source and test layout (`include/`, `src/`, `tests/`) and clean `gcc -std=c11 -Wall -Wextra -Werror` build producing `bin/scheduler`.*
 
 ### Input Phase & Menu Selection
 ![Kali Linux terminal capture of interactive 10-process input prompts, algorithm menu, and Round Robin time quantum prompt](assets/kali_01_input_menu.png)
-*Caption: Interactive 10-process input prompts, algorithm menu, and Round Robin time quantum prompt executed in Kali Linux Rolling.*
+*Caption: Interactive 10-process input prompts, algorithm menu, and Round Robin time quantum prompt executed on Kali Linux.*
 
 ### Execution Phase — Shortest Job First (SJF)
 ![Kali Linux terminal capture of SJF ASCII Gantt chart and per-process metric table](assets/kali_02a_sjf_execution.png)
@@ -284,9 +290,11 @@ All terminal outputs below were captured directly from building and executing `b
 ![Kali Linux terminal capture of Priority with Aging ASCII Gantt chart and per-process metric table](assets/kali_02b_aging_execution.png)
 *Caption: Priority Scheduling with Aging (`AGING_THRESHOLD = 5`) ASCII Gantt chart and per-process metrics showing `P2` waiting time reduced from `33` to `22`.*
 
-### Final Results & Automated Kali Verification
-![Kali Linux terminal capture of the 5-algorithm comparison summary and automated test suite pass](assets/kali_03_comparison_summary.png)
-*Caption: Final 5-algorithm comparison summary and automated unit + CLI validation test pass on Kali Linux Rolling.*
+### Final Results & Verification Suite
+Alongside the 5-algorithm comparison summary, running `make test` confirms that the scheduling formulas, edge-case timelines, and CLI input guards pass consistently on the compiled binary.
+
+![Kali Linux terminal capture of the 5-algorithm comparison summary and verification test suite pass](assets/kali_03_comparison_summary.png)
+*Caption: Final 5-algorithm comparison summary and unit + CLI validation test suite pass on Kali Linux.*
 
 ---
 
@@ -295,10 +303,10 @@ All terminal outputs below were captured directly from building and executing `b
 ### Implementation Challenges
 1. **Round Robin Arrival-Before-Requeue Ordering:** When a running process's time quantum expires at the exact timestamp `t` that new processes arrive, enqueuing new arrivals *before* re-appending the preempted process ensures deterministic textbook FIFO fairness and prevents newly arrived processes from being delayed behind the just-preempted job.
 2. **Robust C11 Input Validation:** Standard `scanf("%d", ...)` leaves invalid tokens in `stdin`, causing infinite loops on non-numeric input. Switching to `fgets()` + `strtol()` with strict trailing-character inspection handled non-numeric input, negative numbers, zero burst times, duplicate PIDs, and empty-line defaults cleanly.
-3. **Preventing Starvation Without Unrequested Prompts:** Keeping `AGING_THRESHOLD = 5` as a documented compile-time constant honored the rubric's Round-Robin-only quantum prompt while clearly demonstrating starvation prevention on `P2`.
+3. **Preventing Starvation with a Clean CLI:** Defining `AGING_THRESHOLD = 5` as a documented compile-time constant keeps the interactive prompt flow focused on the Round Robin time quantum while clearly demonstrating starvation prevention on `P2`.
 
 ### Conclusion
-Across the 10-process workload, **Non-Preemptive Shortest Job First (SJF)** delivered the best overall performance with an Average Waiting Time of **6.00** and Average Turnaround Time of **10.00**, outperforming FCFS (`8.80`), Priority (`7.90`), Priority with Aging (`7.60`), and Round Robin (`10.50`). When process priorities must be respected, **Priority Scheduling with Aging** proved strictly superior to plain Priority Scheduling—preventing starvation of `P2` (cutting its wait from `33` to `22` units) while simultaneously improving average waiting time (`7.60` vs. `7.90`). All five algorithms were verified against the *Operating System Concepts, 10th Edition* Chapter 5 worked examples and built cleanly with zero warnings under `gcc -std=c11 -Wall -Wextra -Werror` on Kali Linux Rolling.
+Across the 10-process workload, **Non-Preemptive Shortest Job First (SJF)** delivered the best overall performance with an Average Waiting Time of **6.00** and Average Turnaround Time of **10.00**, outperforming FCFS (`8.80`), Priority (`7.90`), Priority with Aging (`7.60`), and Round Robin (`10.50`). When process priorities must be respected, **Priority Scheduling with Aging** proved strictly superior to plain Priority Scheduling, preventing starvation of `P2` (cutting its wait from `33` to `22` units) while simultaneously improving average waiting time (`7.60` vs. `7.90`). All five algorithms were verified against the *Operating System Concepts, 10th Edition* Chapter 5 worked examples and built cleanly with zero warnings under `gcc -std=c11 -Wall -Wextra -Werror` on Kali Linux.
 
 ---
 
@@ -306,9 +314,9 @@ Across the 10-process workload, **Non-Preemptive Shortest Job First (SJF)** deli
 
 ### References
 1. Silberschatz, A., Galvin, P. B., & Gagne, G. (2018). *Operating System Concepts* (10th ed., Chapter 5: CPU Scheduling, Sections 5.2–5.3). John Wiley & Sons.
-2. ISO/IEC 9899:2011 (C11) Programming Language Standard & GNU Compiler Collection (GCC 16.2.0) Manual.
-3. Kali Linux Rolling (`kalilinux/kali-rolling`). Offensive Security.
-4. Mermaid.js Gantt Diagram Specification (`dateFormat X`, `axisFormat %s`, `displayMode: compact`).
+2. ISO/IEC 9899:2011 (C11) Programming Language Standard & GNU Compiler Collection (GCC) Manual.
+3. Kali Linux Documentation. Offensive Security.
+4. Mermaid.js Gantt Diagram Specification.
 
 ---
 

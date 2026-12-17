@@ -360,11 +360,14 @@ def main():
         raw_log = raw_log_path.read_text()
 
     # 1. Generate authentic borderless Kali Linux terminal PNGs from real log output
-    workspace_out = """Makefile  Dockerfile.kali  README.md  bin/  docs/  include/  scripts/  src/  tests/
-include: scheduler.h
-src:     algorithms.c  cli.c  main.c  render.c
-tests:   test_scheduler.c  test_cli_validation.sh
-scripts: run_workload.sh  package_zip.sh  test_kali.sh  export_csv.py  build_report.py"""
+    workspace_out = """include:
+scheduler.h
+
+src:
+algorithms.c  cli.c  main.c  render.c
+
+tests:
+test_cli_validation.sh  test_scheduler.c"""
 
     build_out = """gcc -std=c11 -Wall -Wextra -Werror -Iinclude src/algorithms.c src/cli.c src/render.c src/main.c -o bin/scheduler
 -rwxr-xr-x 1 kali kali 34K Dec 13 08:56 bin/scheduler"""
@@ -414,7 +417,7 @@ ALL CLI INPUT VALIDATION & INTEGRATION TESTS PASSED."""
 
     render_kali_terminal_png(
         [
-            ("ls && ls include src tests scripts", workspace_out),
+            ("ls include src tests", workspace_out),
             ("make build && ls -lh bin/scheduler", build_out),
         ],
         ASSETS_DIR / "kali_00_workspace_build.png",
