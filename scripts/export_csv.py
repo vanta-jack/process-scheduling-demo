@@ -6,6 +6,7 @@ structured CSV datasets under docs/data/ for tables, charts, and Gantt pipelines
 """
 
 import csv
+import os
 import re
 import subprocess
 import sys
@@ -125,8 +126,9 @@ def main():
         raw = Path(sys.argv[1]).read_text()
     else:
         proc = subprocess.run(
-            [str(ROOT / "scripts" / "run_workload.sh"), "3", "--mermaid"],
+            [str(ROOT / "scripts" / "run_workload.sh"), "--mermaid"],
             cwd=ROOT,
+            env=dict(os.environ, QUANTUM="3"),
             capture_output=True,
             text=True,
             check=True,

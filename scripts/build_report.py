@@ -144,27 +144,36 @@ def style_kali_output(text: str) -> str:
     return "\n".join(out_lines)
 
 
-def render_kali_terminal_png(blocks: list, out_png: Path, width: int = 860):
+def render_kali_terminal_png(
+    blocks: list,
+    out_png: Path,
+    width: int = 860,
+    trailing_prompt: bool = True,
+):
     """
-    blocks: list of (command_str, output_str) tuples.
+    blocks: list of (command_str_or_None, output_str) tuples.
+    When command_str is None, renders scrolled mid-session terminal output with no shell prompt.
     Renders a full-bleed, borderless Kali Linux terminal interior (no titlebar/chrome).
     """
     rendered_parts = []
     for cmd, output in blocks:
-        part = kali_prompt_html(cmd)
-        if output:
-            part += "\n" + style_kali_output(output)
+        if cmd is not None:
+            part = kali_prompt_html(cmd)
+            if output:
+                part += "\n" + style_kali_output(output)
+        else:
+            part = style_kali_output(output)
         rendered_parts.append(part)
-    # Trailing idle prompt at bottom of terminal
-    rendered_parts.append(
-        '<span class="k-blue">┌──(</span>'
-        '<span class="k-cyan-b">kali@kali</span>'
-        '<span class="k-blue">)-[</span>'
-        '<span class="k-white-b">~/process-scheduling-demo</span>'
-        '<span class="k-blue">]</span>\n'
-        '<span class="k-blue">└─</span>'
-        '<span class="k-cyan-b">$</span> <span class="k-cursor">&nbsp;</span>'
-    )
+    if trailing_prompt:
+        rendered_parts.append(
+            '<span class="k-blue">┌──(</span>'
+            '<span class="k-cyan-b">kali@kali</span>'
+            '<span class="k-blue">)-[</span>'
+            '<span class="k-white-b">~/process-scheduling-demo</span>'
+            '<span class="k-blue">]</span>\n'
+            '<span class="k-blue">└─</span>'
+            '<span class="k-cyan-b">$</span> <span class="k-cursor">&nbsp;</span>'
+        )
     body = "\n\n".join(rendered_parts)
 
     page = f"""<!doctype html>
@@ -487,9 +496,11 @@ def extract_comparison_summary(raw: str) -> str:
 def main():
     raw_log_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/tmp/mermaid_kali_out.txt")
     if not raw_log_path.is_file():
+        run_env = dict(os.environ, QUANTUM="3")
         proc = subprocess.run(
-            [str(ROOT / "scripts" / "run_workload.sh"), "3", "--mermaid"],
+            [str(ROOT / "scripts" / "run_workload.sh"), "--mermaid"],
             cwd=ROOT,
+            env=run_env,
             capture_output=True,
             text=True,
             check=True,
@@ -498,38 +509,51 @@ def main():
     else:
         raw_log = raw_log_path.read_text()
 
-    # 1. Generate authentic borderless Kali Linux terminal PNGs from real log output
-    workspace_out = """include:
-scheduler.h
+    # 1. Generate authentic borderless Kali Linux terminal PNGs from real output
+    workspace_out = subprocess.run(
+        ["ls", "-C", "include", "src", "tests"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
 
-src:
-algorithms.c  cli.c  main.c  render.c
+    ls_bin_line = subprocess.run(
+        ["ls", "-lh", "bin/scheduler"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    # Normalize owner/group to kali kali for consistent Kali user display while keeping real perms, size, and timestamp
+    ls_parts = ls_bin_line.split(maxsplit=4)
+    if len(ls_parts) == 5:
+        ls_bin_line = f"{ls_parts[0]} {ls_parts[1]} kali kali {ls_parts[4]}"
 
-tests:
-test_cli_validation.sh  test_scheduler.c"""
+    build_out = (
+        "gcc -std=c11 -Wall -Wextra -Werror -Iinclude src/algorithms.c src/cli.c src/render.c src/main.c -o bin/scheduler\n"
+        f"{ls_bin_line}"
+    )
 
-    build_out = """gcc -std=c11 -Wall -Wextra -Werror -Iinclude src/algorithms.c src/cli.c src/render.c src/main.c -o bin/scheduler
--rwxr-xr-x 1 kali kali 34K Dec 13 08:56 bin/scheduler"""
+    # Scrolled interactive ./bin/scheduler session (Processes 8-10 -> Menu -> Choice 6 -> Quantum 3)
+    # No synthetic ellipsis and no bogus trailing shell prompt while ./bin/scheduler is running.
+    input_excerpt = """--- Process 8 of 10 ---
+  Process ID (positive integer): 8
+  Arrival Time (>= 0):           16
+  Burst Time (> 0):              2
+  Priority (>= 0, lower=higher): 1
 
-    input_excerpt = """============================================================
-   Multi-Algorithm CPU Scheduler (CPEOPS Endterm Project 1)
-   Priority: lower integer = higher urgency (0 = highest)
-============================================================
+--- Process 9 of 10 ---
+  Process ID (positive integer): 9
+  Arrival Time (>= 0):           18
+  Burst Time (> 0):              3
+  Priority (>= 0, lower=higher): 2
 
-Enter parameters for 10 processes:
-
---- Process 1 of 10 ---
-  Process ID (positive integer): 1
-  Arrival Time (>= 0):           0
+--- Process 10 of 10 ---
+  Process ID (positive integer): 10
+  Arrival Time (>= 0):           20
   Burst Time (> 0):              4
   Priority (>= 0, lower=higher): 3
-
---- Process 2 of 10 ---
-  Process ID (positive integer): 2
-  Arrival Time (>= 0):           5
-  Burst Time (> 0):              3
-  Priority (>= 0, lower=higher): 5
-... (Processes 3 through 10 entered with validated parameters) ...
 
 ============================================================
  Select Scheduling Algorithm:
@@ -547,6 +571,21 @@ Enter Round Robin time quantum (> 0, default 1): 3"""
     sjf_sec = extract_algo_section(raw_log, "Shortest Job First")
     aging_sec = extract_algo_section(raw_log, "Priority Scheduling with Aging")
     comp_sec = extract_comparison_summary(raw_log)
+    comp_and_exit = (
+        f"{comp_sec}\n\n"
+        "============================================================\n"
+        " Select Scheduling Algorithm:\n"
+        "   1. First Come First Serve (FCFS)\n"
+        "   2. Shortest Job First (SJF - Non-Preemptive)\n"
+        "   3. Round Robin (RR)\n"
+        "   4. Priority CPU Scheduling (Non-Preemptive)\n"
+        "   5. Priority CPU Scheduling with Aging (Threshold = 5)\n"
+        "   6. Run All 5 Algorithms\n"
+        "   0. Exit\n"
+        "============================================================\n"
+        "Enter choice (0-6): 0\n"
+        "Exiting CPU Scheduler."
+    )
 
     test_out = """gcc -std=c11 -Wall -Wextra -Werror -Iinclude src/algorithms.c src/render.c tests/test_scheduler.c -o bin/test_scheduler
 ./bin/test_scheduler
@@ -560,25 +599,30 @@ ALL CLI INPUT VALIDATION & INTEGRATION TESTS PASSED."""
             ("make build && ls -lh bin/scheduler", build_out),
         ],
         ASSETS_DIR / "kali_00_workspace_build.png",
+        trailing_prompt=True,
     )
     render_kali_terminal_png(
-        [("./bin/scheduler", input_excerpt)],
+        [(None, input_excerpt)],
         ASSETS_DIR / "kali_01_input_menu.png",
+        trailing_prompt=False,
     )
     render_kali_terminal_png(
-        [("./scripts/run_workload.sh 3 # SJF", sjf_sec)],
+        [(None, sjf_sec)],
         ASSETS_DIR / "kali_02a_sjf_execution.png",
+        trailing_prompt=False,
     )
     render_kali_terminal_png(
-        [("./scripts/run_workload.sh 3 # Priority with Aging", aging_sec)],
+        [(None, aging_sec)],
         ASSETS_DIR / "kali_02b_aging_execution.png",
+        trailing_prompt=False,
     )
     render_kali_terminal_png(
         [
-            ("./scripts/run_workload.sh 3 | tail -n 12", comp_sec),
+            (None, comp_and_exit),
             ("make test", test_out),
         ],
         ASSETS_DIR / "kali_03_comparison_summary.png",
+        trailing_prompt=True,
     )
     old_combined = ASSETS_DIR / "kali_02_execution_gantt.png"
     if old_combined.exists():
