@@ -589,6 +589,15 @@ ALL CLI INPUT VALIDATION & INTEGRATION TESTS PASSED."""
     render_comparison_chart(DOCS_DIR / "data" / "comparison.csv", ASSETS_DIR / "comparison_chart.png")
     print("Generated horizontal comparison bar chart in docs/assets/comparison_chart.png")
 
+    # 1c. Generate Kali terminal cat snippet for core structs in include/scheduler.h (lines 30-58)
+    header_lines = (ROOT / "include" / "scheduler.h").read_text().splitlines()
+    structs_snippet = "\n".join(header_lines[29:58])
+    render_kali_terminal_png(
+        [("cat include/scheduler.h | sed -n '30,58p'", structs_snippet)],
+        ASSETS_DIR / "kali_structs_snippet.png",
+    )
+    print("Generated Kali terminal structs snippet in docs/assets/kali_structs_snippet.png")
+
     # 2. Generate styled C11 source code raster PNGs for the Appendix
     if SRC_ASSETS_DIR.exists():
         shutil.rmtree(SRC_ASSETS_DIR)

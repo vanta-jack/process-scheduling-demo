@@ -42,6 +42,8 @@ The program collects 10 unique processes (`P1`–`P10`) with validated integer p
 - **`GanttSegment` (`typedef struct GanttSegment`):** Records contiguous execution slices `{ pid, startTime, endTime }`, using `GANTT_IDLE_PID (-1)` to represent explicit CPU idle gaps.
 - **`ScheduleResult` (`typedef struct ScheduleResult`):** Bundles the algorithm name, per-process results array, dynamic `GanttSegment` timeline, `totalCompletionTime`, `avgWaitingTime`, `avgTurnaroundTime`, and `throughput`.
 
+![Core data structure definitions from include/scheduler.h](assets/kali_structs_snippet.png)
+
 ### Modular Architecture
 - `include/scheduler.h` — Shared constants (`NUM_PROCESSES = 10`, `AGING_THRESHOLD = 5`, `DEFAULT_TIME_QUANTUM = 1`), data structures, and function declarations.
 - `src/algorithms.c` — Five isolated scheduling functions (`runFCFS`, `runSJF`, `runRoundRobin`, `runPriority`, `runPriorityWithAging`) plus timeline coalescing and metric finalization.
