@@ -541,6 +541,56 @@ def main():
         f"{ls_bin_line}"
     )
 
+    # First-half interactive ./bin/scheduler session (Banner + Processes 1-7)
+    input_p1_to_p7 = """============================================================
+   Multi-Algorithm CPU Scheduler (CPEOPS Endterm Project 1)
+   Priority: lower integer = higher urgency (0 = highest)
+============================================================
+
+Enter parameters for 10 processes:
+
+--- Process 1 of 10 ---
+  Process ID (positive integer): 1
+  Arrival Time (>= 0):           0
+  Burst Time (> 0):              4
+  Priority (>= 0, lower=higher): 3
+
+--- Process 2 of 10 ---
+  Process ID (positive integer): 2
+  Arrival Time (>= 0):           5
+  Burst Time (> 0):              3
+  Priority (>= 0, lower=higher): 5
+
+--- Process 3 of 10 ---
+  Process ID (positive integer): 3
+  Arrival Time (>= 0):           5
+  Burst Time (> 0):              6
+  Priority (>= 0, lower=higher): 2
+
+--- Process 4 of 10 ---
+  Process ID (positive integer): 4
+  Arrival Time (>= 0):           7
+  Burst Time (> 0):              2
+  Priority (>= 0, lower=higher): 1
+
+--- Process 5 of 10 ---
+  Process ID (positive integer): 5
+  Arrival Time (>= 0):           9
+  Burst Time (> 0):              5
+  Priority (>= 0, lower=higher): 3
+
+--- Process 6 of 10 ---
+  Process ID (positive integer): 6
+  Arrival Time (>= 0):           11
+  Burst Time (> 0):              4
+  Priority (>= 0, lower=higher): 2
+
+--- Process 7 of 10 ---
+  Process ID (positive integer): 7
+  Arrival Time (>= 0):           13
+  Burst Time (> 0):              7
+  Priority (>= 0, lower=higher): 4"""
+
     # Scrolled interactive ./bin/scheduler session (Processes 8-10 -> Menu -> Choice 6 -> Quantum 3)
     # No synthetic ellipsis and no bogus trailing shell prompt while ./bin/scheduler is running.
     input_excerpt = """--- Process 8 of 10 ---
@@ -574,7 +624,10 @@ def main():
 Enter choice (0-6): 6
 Enter Round Robin time quantum (> 0, default 1): 3"""
 
+    fcfs_sec = extract_algo_section(raw_log, "First Come First Serve")
     sjf_sec = extract_algo_section(raw_log, "Shortest Job First")
+    rr_sec = extract_algo_section(raw_log, "Round Robin")
+    prio_sec = extract_algo_section(raw_log, "Priority Scheduling (Non-Preemptive)")
     aging_sec = extract_algo_section(raw_log, "Priority Scheduling with Aging")
     comp_sec = extract_comparison_summary(raw_log)
     comp_and_exit = (
@@ -608,13 +661,33 @@ ALL CLI INPUT VALIDATION & INTEGRATION TESTS PASSED."""
         trailing_prompt=True,
     )
     render_kali_terminal_png(
+        [("./bin/scheduler", input_p1_to_p7)],
+        ASSETS_DIR / "kali_01a_input_p1_to_p7.png",
+        trailing_prompt=False,
+    )
+    render_kali_terminal_png(
         [(None, input_excerpt)],
         ASSETS_DIR / "kali_01_input_menu.png",
         trailing_prompt=False,
     )
     render_kali_terminal_png(
+        [(None, fcfs_sec)],
+        ASSETS_DIR / "kali_02_fcfs_execution.png",
+        trailing_prompt=False,
+    )
+    render_kali_terminal_png(
         [(None, sjf_sec)],
         ASSETS_DIR / "kali_02a_sjf_execution.png",
+        trailing_prompt=False,
+    )
+    render_kali_terminal_png(
+        [(None, rr_sec)],
+        ASSETS_DIR / "kali_02_rr_execution.png",
+        trailing_prompt=False,
+    )
+    render_kali_terminal_png(
+        [(None, prio_sec)],
+        ASSETS_DIR / "kali_02_priority_execution.png",
         trailing_prompt=False,
     )
     render_kali_terminal_png(
@@ -633,7 +706,7 @@ ALL CLI INPUT VALIDATION & INTEGRATION TESTS PASSED."""
     old_combined = ASSETS_DIR / "kali_02_execution_gantt.png"
     if old_combined.exists():
         old_combined.unlink()
-    print("Generated 5 borderless Kali Linux terminal PNGs in docs/assets/")
+    print("Generated 9 borderless Kali Linux terminal PNGs in docs/assets/")
 
     # 1b. Generate horizontal comparison bar chart from docs/data/comparison.csv
     render_comparison_chart(DOCS_DIR / "data" / "comparison.csv", ASSETS_DIR / "comparison_chart.png")
@@ -747,15 +820,52 @@ window.MathJax = {{
         for i, src in enumerate(mermaid_blocks)
     )
     harness = f"""<!doctype html>
-<html><head><meta charset="utf-8"><style>body {{ width: 900px; margin: 12px; font-family: sans-serif; }}</style></head>
+<html><head><meta charset="utf-8"><style>body {{ width: 1030px; margin: 12px; font-family: sans-serif; }}</style></head>
 <body>{divs}
 <script>{mermaid_js}</script>
 <script>
-mermaid.initialize({{ startOnLoad: false, theme: "default", securityLevel: "loose" }});
+mermaid.initialize({{
+  startOnLoad: false,
+  theme: "default",
+  securityLevel: "loose",
+  gantt: {{
+    useWidth: 1030,
+    fontSize: 11,
+    barHeight: 24,
+    barGap: 6,
+    leftPadding: 65,
+    rightPadding: 25
+  }}
+}});
 (async () => {{
   for (const el of document.querySelectorAll(".mermaid")) {{
     const {{ svg }} = await mermaid.render("svg-" + el.id, el.textContent);
     el.innerHTML = svg;
+    const svgEl = el.querySelector("svg");
+    if (svgEl) {{
+      for (const textEl of svgEl.querySelectorAll("text[id$='-text']")) {{
+        const rectId = textEl.id.replace(/-text$/, "");
+        const rect = svgEl.getElementById(rectId);
+        if (!rect) continue;
+        const rx = parseFloat(rect.getAttribute("x"));
+        const rw = parseFloat(rect.getAttribute("width"));
+        const cx = rx + rw / 2;
+        if (textEl.classList.contains("taskTextOutsideRight") || textEl.classList.contains("taskTextOutsideLeft")) {{
+          textEl.classList.remove("taskTextOutsideRight", "taskTextOutsideLeft");
+          textEl.classList.add("taskText");
+          textEl.setAttribute("x", cx.toFixed(1));
+          textEl.setAttribute("text-anchor", "middle");
+          textEl.style.fill = "#ffffff";
+        }}
+        const bbox = textEl.getBBox();
+        if (bbox.width > rw - 3) {{
+          const curSize = parseFloat(getComputedStyle(textEl).fontSize) || 11;
+          const newSize = Math.max(7.5, curSize * ((rw - 3) / bbox.width));
+          textEl.style.fontSize = newSize.toFixed(1) + "px";
+          textEl.setAttribute("x", cx.toFixed(1));
+        }}
+      }}
+    }}
     el.setAttribute("data-status", "ok");
   }}
   document.body.setAttribute("data-done", "1");
@@ -790,7 +900,7 @@ mermaid.initialize({{ startOnLoad: false, theme: "default", securityLevel: "loos
 
     body_html = re.sub(r'src="(assets/[^"]+\.png)"', inline_img, body_html)
     body_html = re.sub(
-        r'(<h3>Final Results &amp; Verification Suite</h3>\s*<p>.*?</p>\s*<p><img[^>]*class="terminal-shot"[^>]*></p>)',
+        r'(<h3>Final Results &amp; Verification Suite</h3>\s*<p>.*?</p>\s*<p><img[^>]*class="terminal-shot"[^>]*>.*?</p>)',
         r'<div class="keep-together">\1</div>',
         body_html,
         flags=re.DOTALL,

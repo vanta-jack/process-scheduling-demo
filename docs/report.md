@@ -5,7 +5,7 @@
 | **Project Title** | Multi-Algorithm CPU Scheduler |
 | **Course Name & Code** | Operating Systems — CPEOPS 303 (1st Semester, A.Y. 2026–2027) |
 | **Project** | Endterm Project 1 |
-| **Members** | Aquino, Marianne<br>Baritos, Ashley Kate<br>Dela Cruz, Earl Justine<br>Encabo, Justin Jacob<br>Lapinozo, Ashley Marie<br>Nombres, Yezeah |
+| **Members** | Aquino, Marianne<br>Baritos, Ashley Kate<br>De La Cruz, Earl Justine<br>Encabo, Justin Jacob<br>Lapinozo, Ashley Marie<br>Nombres, Yezeah Angel |
 | **Submission Date** | December 18, 2026 |
 | **Repository** | `https://github.com/vanta-jack/process-scheduling-demo` |
 
@@ -278,21 +278,40 @@ gantt
 
 ### Scheduler Package Contents & Build
 ![Workspace listing and C11 build of bin/scheduler](assets/kali_00_workspace_build.png)
+*Figure 1 — Project directory layout and strict C11 compilation (`gcc -std=c11 -Wall -Wextra -Werror`) of `bin/scheduler`.*
 
 ### Input Phase & Menu Selection
-![Interactive 10-process input prompts, algorithm menu, and Round Robin time quantum prompt](assets/kali_01_input_menu.png)
+![Interactive input phase for Processes 1 through 7](assets/kali_01a_input_p1_to_p7.png)
+*Figure 2 — Interactive input phase showing parameter entry for Processes `P1` through `P7`.*
+
+![Interactive input phase for Processes 8 through 10, algorithm menu, and Round Robin time quantum prompt](assets/kali_01_input_menu.png)
+*Figure 3 — Completion of 10-process entry (`P8`–`P10`), algorithm menu selection (`Option 6`), and Round Robin time quantum prompt (`q = 3`).*
+
+### Execution Phase — First Come First Serve (FCFS)
+![FCFS ASCII Gantt chart and per-process metric table](assets/kali_02_fcfs_execution.png)
+*Figure 4 — Non-preemptive FCFS execution schedule, per-process metrics, and summary averages (`Avg WT = 8.80`, `Avg TAT = 12.80`).*
 
 ### Execution Phase — Shortest Job First (SJF)
 ![SJF ASCII Gantt chart and per-process metric table](assets/kali_02a_sjf_execution.png)
+*Figure 5 — Non-preemptive SJF execution schedule, per-process metrics, and optimal waiting time (`Avg WT = 6.00`, `Avg TAT = 10.00`).*
+
+### Execution Phase — Round Robin (RR, `q = 3`)
+![Round Robin ASCII Gantt chart and per-process metric table](assets/kali_02_rr_execution.png)
+*Figure 6 — Preemptive Round Robin (`q = 3`) execution schedule showing time-sliced preemption and per-process metrics (`Avg WT = 10.50`, `Avg TAT = 14.50`).*
+
+### Execution Phase — Priority Scheduling (Non-Preemptive)
+![Priority Scheduling ASCII Gantt chart and per-process metric table](assets/kali_02_priority_execution.png)
+*Figure 7 — Non-preemptive Priority Scheduling output showing low-priority `P2` (`PR = 5`) delayed until the end of the schedule (`CT = 41`, `WT = 33`).*
 
 ### Execution Phase — Priority Scheduling with Aging (`W = 5`)
 ![Priority with Aging ASCII Gantt chart and per-process metric table](assets/kali_02b_aging_execution.png)
-*Aging reduces `P2` waiting time from `33` to `22` units by promoting its effective priority ahead of `P10` and `P7`.*
+*Figure 8 — Priority Scheduling with Aging (`W = 5`) output. Aging reduces `P2` waiting time from `33` to `22` units by promoting its effective priority ahead of `P10` and `P7`.*
 
 ### Final Results & Verification Suite
 Alongside the 5-algorithm comparison summary, running `make test` confirms that the scheduling formulas, edge-case timelines, and CLI input guards pass consistently on the compiled binary.
 
 ![Comparison summary and verification test suite pass](assets/kali_03_comparison_summary.png)
+*Figure 9 — Five-algorithm comparison summary, clean CLI exit, and passing `make test` unit and CLI validation suite.*
 
 ---
 
