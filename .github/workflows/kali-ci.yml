@@ -14,7 +14,7 @@ jobs:
       - name: Install toolchain
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends gcc make zip libc6-dev git
+          apt-get install -y --no-install-recommends gcc make zip libc6-dev git ca-certificates
       - name: Checkout repository
         uses: actions/checkout@v4
       - name: Build, test, and package
