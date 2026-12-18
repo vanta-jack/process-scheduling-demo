@@ -11,7 +11,6 @@ rm -f "${OUT_ZIP}"
 
 INCLUDE_PATHS=(
     "Makefile"
-    "README.md"
     "include"
     "src"
     "tests"

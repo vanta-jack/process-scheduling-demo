@@ -6,10 +6,10 @@ This repository contains the code, documentation, and logic for the CPEOPS 303 E
 
 * Aquino, Marianne
 * Baritos, Ashley Kate
-* Dela Cruz, Earl Justine
+* De La Cruz, Earl Justine
 * Encabo, Justin Jacob
 * Lapinozo, Ashley Marie
-* Nombres, Yezeah
+* Nombres, Yezeah Angel
 
 ## Quickstart
 
